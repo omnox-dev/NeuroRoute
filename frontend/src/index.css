@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  :root {
+    --bg-canvas: #090b0f;
+    --bg-surface: #101319;
+    --bg-elevated: #161b24;
+    --border-hairline: #222834;
+    --border-strong: #2e3646;
+    --text-primary: #eceef2;
+    --text-secondary: #8c95a4;
+    --text-muted: #5c6472;
+  }
+
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090b0f;
+}
+::-webkit-scrollbar-thumb {
+  background: #222834;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2e3646;
+}
+
+/* React Flow overrides for crisp architectural canvas */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__controls {
+  background: #101319 !important;
+  border: 1px solid #222834 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.react-flow__controls-button {
+  background: #101319 !important;
+  border-bottom: 1px solid #222834 !important;
+  color: #8c95a4 !important;
+  fill: #8c95a4 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #161b24 !important;
+  color: #eceef2 !important;
+  fill: #eceef2 !important;
+}
+
+/* Range slider styling - flat precision */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #1d2330;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #eceef2;
+  border: 1px solid #090b0f;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  background: #ffffff;
+}
