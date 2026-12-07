@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroRoute AI App — Chat, RAG, Voice &amp; Image Agents</title>
+  <style>
+    :root {
+      --bg: #090b0f;
+      --panel: #101319;
+      --border: #222834;
+      --text: #eceef2;
+      --muted: #8c95a4;
+      --accent: #4b83e8;
+      --green: #34a87a;
+      --amber: #d99126;
+      --red: #d94a4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+    .pill {
+      font-size: 11px; font-family: ui-monospace, monospace;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted);
+    }
+    nav { display: flex; gap: 8px; }
+    nav button {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    nav button.active {
+      background: #161b24; color: var(--text); border-color: #2e3646;
+    }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    textarea, input[type="text"], select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+    }
+    button.primary {
+      background: var(--text); color: var(--bg); border: 0; border-radius: 6px;
+      padding: 9px 18px; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: #161b24; color: var(--text); border: 1px solid #2e3646;
+      border-radius: 6px; padding: 9px 14px; font-weight: 500; cursor: pointer; font-size: 13px;
+    }
+    .output {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 14px; min-height: 120px; max-height: 340px; overflow-y: auto;
+      white-space: pre-wrap; line-height: 1.55; font-size: 14px; margin-top: 12px;
+    }
+    .meta {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px;
+      font-size: 12px; font-family: ui-monospace, monospace; color: var(--muted);
+    }
+    .badge-A { color: var(--green); }
+    .badge-B { color: var(--accent); }
+    .badge-C { color: var(--amber); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>AI Workspace</span>
+      <span class="pill">Routed by NeuroRoute SDK</span>
+    </div>
+    <nav>
+      <button class="active" onclick="switchTab('chat', this)">Chat &amp; RAG</button>
+      <button onclick="switchTab('voice', this)">Voice Agent</button>
+      <button onclick="switchTab('image', this)">Image Agent</button>
+      <button onclick="switchTab('traces', this)">Router Performance</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- CHAT & RAG -->
+    <section id="tab-chat" class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <strong>Multi-LLM Chat &amp; RAG</strong>
+        <select id="chat-pipeline" style="width: auto;">
+          <option value="auto">Pipeline: auto (Tier 0 → Path A/B/C)</option>
+          <option value="dynamic">Pipeline: dynamic (Per-query Composer)</option>
+        </select>
+      </div>
+      <textarea id="chat-input" rows="3" placeholder="Ask anything: general question (Path A), architecture/security/deployment docs (Path B RAG), or math/code (Path C)..."></textarea>
+      <div class="row" style="margin-top: 10px;">
+        <button class="primary" id="chat-btn" onclick="sendChat()">Send Query</button>
+        <button class="secondary" onclick="setPrompt('What is the capital of Japan?')">Easy</button>
+        <button class="secondary" onclick="setPrompt('According to security_guidelines.md, what are the upload size limits?')">RAG (Docs)</button>
+        <button class="secondary" onclick="setPrompt('Compute (2**18 - 1) % 997.')">Math (Tool)</button>
+      </div>
+      <div class="meta" id="chat-meta"></div>
+      <div class="output" id="chat-output">Ready. Ask a question to watch NeuroRoute route it in real time.</div>
+    </section>
+
+    <!-- VOICE AGENT -->
+    <section id="tab-voice" class="card hidden">
+      <strong>Voice Agent (Groq Whisper STT → NeuroRoute)</strong>
+      <p style="color: var(--muted); font-size: 13px;">Record from your microphone or upload an audio file (.wav, .mp3, .webm, .m4a).</p>
+      <div class="row">
+        <button class="primary" id="mic-btn" onclick="toggleRecording()">Start Recording</button>
+        <input type="file" id="voice-file" accept="audio/*" style="color: var(--muted);" />
+        <button class="secondary" onclick="uploadVoice()">Transcribe &amp; Route</button>
+      </div>
+      <div class="meta" id="voice-meta"></div>
+      <div class="output" id="voice-output">No audio processed yet.</div>
+    </section>
+
+    <!-- IMAGE AGENT -->
+    <section id="tab-image" class="card hidden">
+      <strong>Image Agent (Gemini Vision)</strong>
+      <p style="color: var(--muted); font-size: 13px;">Upload an image and ask a question about it.</p>
+      <div class="row" style="margin-bottom: 10px;">
+        <input type="file" id="image-file" accept="image/*" style="color: var(--muted);" />
+      </div>
+      <input type="text" id="image-prompt" value="Describe this image and extract any key details or text." />
+      <div class="row" style="margin-top: 10px;">
+        <button class="primary" id="image-btn" onclick="analyzeImage()">Analyze Image</button>
+      </div>
+      <div class="meta" id="image-meta"></div>
+      <div class="output" id="image-output">No image analyzed yet.</div>
+    </section>
+
+    <!-- ROUTER PERFORMANCE -->
+    <section id="tab-traces" class="card hidden">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <strong>Real-World NeuroRoute Performance (ai_app_traces.db)</strong>
+        <button class="secondary" onclick="loadTraces()">Refresh</button>
+      </div>
+      <div class="meta" id="traces-summary" style="margin-bottom: 12px;"></div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Model</th>
+              <th>Latency</th>
+              <th>Tokens (In/Out)</th>
+              <th>Cost</th>
+              <th>Query</th>
+            </tr>
+          </thead>
+          <tbody id="traces-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'traces') loadTraces();
+    }
+
+    function setPrompt(text) {
+      document.getElementById('chat-input').value = text;
+    }
+
+    async function sendChat() {
+      const query = document.getElementById('chat-input').value.trim();
+      const pipeline = document.getElementById('chat-pipeline').value;
+      if (!query) return;
+
+      const btn = document.getElementById('chat-btn');
+      const out = document.getElementById('chat-output');
+      const meta = document.getElementById('chat-meta');
+      btn.disabled = true;
+      out.textContent = '';
+      meta.textContent = 'Routing via NeuroRoute...';
+
+      try {
+        const resp = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, pipeline }),
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+
+        const reader = resp.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        let evt = 'message';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (const raw of lines) {
+            const line = raw.trim();
+            if (!line) continue;
+            if (line.startsWith('event: ')) { evt = line.slice(7).trim(); continue; }
+            if (line.startsWith('data: ')) {
+              const data = JSON.parse(line.slice(6));
+              if (evt === 'token') out.textContent += (data.delta || '');
+              if (evt === 'final') {
+                out.textContent = data.answer || out.textContent;
+                meta.innerHTML = `<span class="badge-${data.path_taken}">Path ${data.path_taken}</span>` +
+                  `<span>Model: ${data.model || '—'}</span>` +
+                  `<span>Tokens: ${data.total_tokens_in || 0}/${data.total_tokens_out || 0}</span>` +
+                  `<span>Latency: ${Math.round(data.total_latency_ms || 0)} ms</span>` +
+                  `<span>Cost: $${Number(data.total_cost_usd || 0).toFixed(6)}</span>`;
+              }
+              if (evt === 'error') out.textContent = 'Error: ' + (data.error || 'Unknown');
+            }
+          }
+        }
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    async function toggleRecording() {
+      const btn = document.getElementById('mic-btn');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btn.textContent = 'Start Recording';
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        await sendVoiceBlob(blob, 'recording.webm');
+      };
+      mediaRecorder.start();
+      btn.textContent = 'Stop & Route';
+    }
+
+    async function uploadVoice() {
+      const file = document.getElementById('voice-file').files[0];
+      if (!file) return alert('Select an audio file first.');
+      await sendVoiceBlob(file, file.name);
+    }
+
+    async function sendVoiceBlob(blob, filename) {
+      const out = document.getElementById('voice-output');
+      const meta = document.getElementById('voice-meta');
+      out.textContent = 'Transcribing with Groq Whisper & routing via NeuroRoute...';
+      const fd = new FormData();
+      fd.append('audio', blob, filename);
+      fd.append('pipeline', document.getElementById('chat-pipeline').value);
+      try {
+        const resp = await fetch('/api/voice', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Voice request failed');
+        const r = data.route;
+        meta.innerHTML = `<span class="badge-${r.path_taken}">Path ${r.path_taken}</span>` +
+          `<span>STT: ${data.stt_model} (${data.stt_latency_ms} ms)</span>` +
+          `<span>LLM: ${r.model || '—'}</span>` +
+          `<span>Cost: $${Number(r.total_cost_usd || 0).toFixed(6)}</span>`;
+        out.textContent = `Transcript: "${data.transcript}"\n\nAnswer:\n${r.answer}`;
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function analyzeImage() {
+      const file = document.getElementById('image-file').files[0];
+      if (!file) return alert('Select an image file first.');
+      const prompt = document.getElementById('image-prompt').value;
+      const out = document.getElementById('image-output');
+      const meta = document.getElementById('image-meta');
+      out.textContent = 'Analyzing image with Gemini Vision...';
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('prompt', prompt);
+      try {
+        const resp = await fetch('/api/image', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Image request failed');
+        meta.textContent = `Model: ${data.model} · Tokens: ${data.tokens_in}/${data.tokens_out} · Latency: ${data.latency_ms} ms`;
+        out.textContent = data.answer;
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function loadTraces() {
+      const resp = await fetch('/api/traces?limit=50');
+      const data = await resp.json();
+      const pc = data.path_counts || {};
+      document.getElementById('traces-summary').textContent =
+        `Total: ${data.total} · Path A: ${pc.A || 0} · Path B: ${pc.B || 0} · Path C: ${pc.C || 0} · Cache: ${pc.CACHE || 0} · Avg Latency: ${data.avg_latency_ms} ms · Total Cost: $${data.total_cost_usd}`;
+      const body = document.getElementById('traces-body');
+      body.innerHTML = (data.traces || []).map(t =>
+        `<tr>
+          <td class="badge-${t.path_taken}">${t.path_taken}</td>
+          <td>${t.final_model || '—'}</td>
+          <td>${Math.round(t.total_latency_ms || 0)} ms</td>
+          <td>${t.total_tokens_in || 0} / ${t.total_tokens_out || 0}</td>
+          <td>$${Number(t.total_cost_usd || 0).toFixed(6)}</td>
+          <td>${(t.query || '').slice(0, 70)}</td>
+        </tr>`
+      ).join('');
+    }
+  </script>
+</body>
+</html>

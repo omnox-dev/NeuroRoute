@@ -1,0 +1,35 @@
+effective_date: "2026-12-05"
+currency: "USD"
+unit: "per_1m_tokens"
+
+providers:
+  groq:
+    openai/gpt-oss-20b:
+      input_per_1m: 0.17
+      output_per_1m: 0.36
+      context_window: 131072
+    openai/gpt-oss-120b:
+      input_per_1m: 0.33
+      output_per_1m: 0.71
+      context_window: 131072
+    llama-3.1-8b-instant:
+      input_per_1m: 0.05
+      output_per_1m: 0.08
+      context_window: 131072
+    llama-3.3-70b-versatile:
+      input_per_1m: 0.59
+      output_per_1m: 0.79
+      context_window: 131072
+  gemini:
+    gemini-3.5-flash-lite:
+      input_per_1m: 0.10
+      output_per_1m: 0.40
+      context_window: 1048576
+    gemini-2.5-flash:
+      input_per_1m: 0.30
+      output_per_1m: 2.50
+      context_window: 1048576
+    gemini-2.0-flash:
+      input_per_1m: 0.10
+      output_per_1m: 0.40
+      context_window: 1048576

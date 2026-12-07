@@ -1,0 +1,153 @@
+{
+  "version": "1.0",
+  "defaults": {
+    "max_hops": 6,
+    "max_escalations": 2,
+    "timeout_ms": 10000,
+    "confidence_threshold": 0.75
+  },
+  "pipelines": {
+    "auto": {
+      "entry": "cache_1",
+      "nodes": [
+        {
+          "id": "cache_1",
+          "type": "cache",
+          "config": {
+            "mode": "exact_normalized"
+          }
+        },
+        {
+          "id": "guard_1",
+          "type": "guardrail",
+          "config": {
+            "block_injection": true,
+            "flag_pii": true,
+            "block_pii": true
+          }
+        },
+        {
+          "id": "tier0_1",
+          "type": "tier0_classifier",
+          "config": {
+            "reasoning_depth_b": 0.4,
+            "needs_retrieval_b": 0.5,
+            "needs_tool_c": 0.5,
+            "domain_risk_c": 0.6
+          }
+        },
+        {
+          "id": "llm_a",
+          "type": "llm",
+          "config": {
+            "provider": "groq",
+            "model": "openai/gpt-oss-20b",
+            "samples": 1,
+            "temp": 0.2
+          }
+        },
+        {
+          "id": "gate_a",
+          "type": "confidence_gate",
+          "config": {
+            "threshold": 0.75
+          }
+        },
+        {
+          "id": "ret_b",
+          "type": "retrieve",
+          "config": {
+            "top_k": 3
+          }
+        },
+        {
+          "id": "llm_b",
+          "type": "llm",
+          "config": {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "samples": 1,
+            "temp": 0.2
+          }
+        },
+        {
+          "id": "tool_c",
+          "type": "tool",
+          "config": {
+            "sandbox": "restricted_ast"
+          }
+        },
+        {
+          "id": "llm_c",
+          "type": "llm",
+          "config": {
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "samples": 1,
+            "temp": 0.1
+          }
+        },
+        {
+          "id": "ver_c",
+          "type": "verifier",
+          "config": {
+            "provider": "gemini",
+            "model": "gemini-3.5-flash-lite"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "cache_1",
+          "to": "guard_1",
+          "when": "miss"
+        },
+        {
+          "from": "guard_1",
+          "to": "tier0_1",
+          "when": "pass"
+        },
+        {
+          "from": "tier0_1",
+          "to": "llm_a",
+          "when": "path_a"
+        },
+        {
+          "from": "tier0_1",
+          "to": "ret_b",
+          "when": "path_b"
+        },
+        {
+          "from": "tier0_1",
+          "to": "tool_c",
+          "when": "path_c"
+        },
+        {
+          "from": "llm_a",
+          "to": "gate_a",
+          "when": "always"
+        },
+        {
+          "from": "gate_a",
+          "to": "llm_b",
+          "when": "escalate"
+        },
+        {
+          "from": "ret_b",
+          "to": "llm_b",
+          "when": "always"
+        },
+        {
+          "from": "tool_c",
+          "to": "llm_c",
+          "when": "always"
+        },
+        {
+          "from": "llm_c",
+          "to": "ver_c",
+          "when": "always"
+        }
+      ]
+    }
+  }
+}

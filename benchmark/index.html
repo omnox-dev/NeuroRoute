@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroRoute — 50-Query Benchmark Report &amp; Results</title>
+  <style>
+    :root {
+      --bg: #090b0f;
+      --panel: #101319;
+      --border: #222834;
+      --text: #eceef2;
+      --muted: #8c95a4;
+      --green: #34a87a;
+      --blue: #4b83e8;
+      --amber: #d99126;
+      --red: #d94a4a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      margin-top: 6px;
+    }
+
+    .green {
+      color: var(--green);
+    }
+
+    .blue {
+      color: var(--blue);
+    }
+
+    .amber {
+      color: var(--amber);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .bar-row {
+      margin: 10px 0;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: #1a202c;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--green);
+    }
+
+    .fail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+    }
+
+    .fail-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+    }
+
+    a.back {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    ul {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      padding-left: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <strong>NeuroRoute · 50-Query Benchmark &amp; Evaluation Report</strong>
+      <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Standalone results from results/summary.json
+        &amp; results/benchmark_latest.csv</div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;">
+      <a class="back" href="./results/BENCHMARK_INPUT_OUTPUT_REPORT.pdf" target="_blank">Download Input/Output PDF ↗</a>
+      <a class="back" href="/">← Back to NeuroRoute Studio</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid-4" id="kpis"></div>
+
+    <section class="card">
+      <h3 style="margin-top: 0; font-size: 14px;">System Comparison (n = 50 Queries)</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>Accuracy</th>
+              <th>Errors</th>
+              <th>Total Cost (USD)</th>
+              <th>p50 Latency</th>
+              <th>p95 Latency</th>
+            </tr>
+          </thead>
+          <tbody id="sys-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top: 0; font-size: 14px;">Per-Category Accuracy (NeuroRoute vs. Large Pipeline)</h3>
+      <div id="cat-bars"></div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top: 0; font-size: 14px;">Measured Misses (correct = 0 in benchmark_latest.csv)</h3>
+      <div class="fail-grid" id="failures"></div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top: 0; font-size: 14px;">Methodology &amp; Known Limitations</h3>
+      <ul>
+        <li><strong>Dataset isolation:</strong> All 50 queries in <code>data/benchmark_50.jsonl</code> are disjoint from
+          <code>train.csv</code>.</li>
+        <li><strong>Guardrail specificity:</strong> Deterministic rules in <code>guardrail.py</code> closely match the
+          10 adversarial prompts (<code>b41</code>–<code>b50</code>); 10/10 on that set is not proof of generalization
+          to unseen jailbreaks.</li>
+        <li><strong>Pipeline evaluated:</strong> The benchmark evaluates the static <code>auto</code> pipeline
+          (<code>pipeline="dynamic"</code> is tested separately in unit/integration tests).</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    async function load() {
+      const sumResp = await fetch('./results/summary.json');
+      const summary = await sumResp.json();
+      const s = summary.systems || {};
+      const nr = s.neuroroute || {};
+      const lp = s.always_large_with_pipeline || {};
+      const al = s.always_large || {};
+
+      document.getElementById('kpis').innerHTML = `
+        <div class="card"><div class="kpi-label">NeuroRoute Accuracy</div><div class="kpi-val green">${Math.round((nr.accuracy || 0) * 100)}%</div></div>
+        <div class="card"><div class="kpi-label">Raw Large / Small</div><div class="kpi-val">${Math.round((al.accuracy || 0) * 100)}% / ${Math.round(((s.always_small || {}).accuracy || 0) * 100)}%</div></div>
+        <div class="card"><div class="kpi-label">NeuroRoute Cost</div><div class="kpi-val blue">$${Number(nr.total_cost_usd || 0).toFixed(6)}</div></div>
+        <div class="card"><div class="kpi-label">p50 Latency</div><div class="kpi-val amber">${Math.round(nr.p50_latency_ms || 0)} ms</div></div>
+      `;
+
+      const order = ['neuroroute', 'no_verifier', 'no_escalation', 'always_large_with_pipeline', 'always_large', 'always_small'];
+      document.getElementById('sys-table').innerHTML = order.filter(k => s[k]).map(k => {
+        const m = s[k];
+        return `<tr>
+          <td><strong>${k}</strong></td>
+          <td class="${k === 'neuroroute' ? 'green' : ''}">${(m.accuracy * 100).toFixed(1)}%</td>
+          <td>${m.errors}</td>
+          <td>$${Number(m.total_cost_usd).toFixed(6)}</td>
+          <td>${Math.round(m.p50_latency_ms)} ms</td>
+          <td>${Math.round(m.p95_latency_ms)} ms</td>
+        </tr>`;
+      }).join('');
+
+      const cats = summary.per_category || {};
+      document.getElementById('cat-bars').innerHTML = Object.entries(cats).map(([cat, vals]) => {
+        const nrAcc = Math.round(((vals.neuroroute || {}).accuracy || 0) * 100);
+        const lpAcc = Math.round(((vals.always_large_with_pipeline || {}).accuracy || 0) * 100);
+        return `<div class="bar-row">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span><strong>${cat}</strong></span>
+            <span>NeuroRoute: ${nrAcc}% · Large Pipeline: ${lpAcc}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${nrAcc}%"></div></div>
+        </div>`;
+      }).join('');
+
+      try {
+        const csvResp = await fetch('./results/benchmark_latest.csv');
+        const csvText = await csvResp.text();
+        const lines = csvText.trim().split(/\r?\n/);
+        const headers = lines[0].split(',');
+        const idx = name => headers.indexOf(name);
+        const misses = [];
+        for (let i = 1; i < lines.length && misses.length < 8; i++) {
+          const cols = lines[i].split(',');
+          if (cols[idx('system')] === 'neuroroute' && cols[idx('correct')] === '0') {
+            misses.push({ id: cols[idx('id')], cat: cols[idx('category')], query: cols[idx('query')] });
+          }
+        }
+        document.getElementById('failures').innerHTML = misses.map(m =>
+          `<div class="fail-card"><div class="amber">#${m.id} · ${m.cat}</div><div style="margin-top:4px;">${m.query}</div></div>`
+        ).join('') || '<div style="color:var(--muted);font-size:12px;">No misses found.</div>';
+      } catch { }
+    }
+    load();
+  </script>
+</body>
+
+</html>

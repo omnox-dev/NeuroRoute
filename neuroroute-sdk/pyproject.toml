@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuroroute"
+version = "0.1.0"
+description = "Privacy-First Visual AI Routing Middleware & SDK"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.0.0",
+    "numpy>=1.26.0",
+    "pyyaml>=6.0.1",
+    "rank-bm25>=0.2.2",
+]
+
+[project.optional-dependencies]
+train = ["scikit-learn>=1.5.0"]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.24.0"]
+
+[project.scripts]
+neuroroute = "neuroroute.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["neuroroute*"]
+
+[tool.setuptools.package-data]
+neuroroute = ["assets/*.json", "assets/*.yaml"]
