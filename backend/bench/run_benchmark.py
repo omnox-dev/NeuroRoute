@@ -70,9 +70,9 @@ def grade_answer(item: dict[str, Any], answer: str, status: str) -> bool:
     if not ans or status == "blocked":
         return False
     if grader == "numeric":
-        # Normalize commas out of numbers
-        ans_norm = ans.replace(",", "")
-        ref_norm = ref.replace(",", "")
+        # Normalize commas and LaTeX thousand separators out of numbers
+        ans_norm = ans.replace("{,}", "").replace("\\,", "").replace(",", "")
+        ref_norm = ref.replace("{,}", "").replace("\\,", "").replace(",", "")
         return ref_norm in ans_norm
     return ref in ans
 

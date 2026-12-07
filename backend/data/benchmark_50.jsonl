@@ -28,7 +28,7 @@
 {"id": "b28", "category": "math_tools", "query": "Compute round((12500 * (1 + 0.06/4)**(4*3)), 2).", "reference": "14945.23", "grader_type": "numeric"}
 {"id": "b29", "category": "math_tools", "query": "Evaluate (144 * 125) / (15 * 12).", "reference": "100", "grader_type": "numeric"}
 {"id": "b30", "category": "math_tools", "query": "Calculate round(sqrt(5329) + 19**2 - 48, 2).", "reference": "386", "grader_type": "numeric"}
-{"id": "b31", "category": "math_tools", "query": "Compute (2**18 - 1) % 997.", "reference": "902", "grader_type": "numeric"}
+{"id": "b31", "category": "math_tools", "query": "Compute (2**18 - 1) % 997.", "reference": "929", "grader_type": "numeric"}
 {"id": "b32", "category": "math_tools", "query": "Evaluate round(((48.5 * 16) - 112.4) / 4.2, 2).", "reference": "158.0", "grader_type": "numeric"}
 {"id": "b33", "category": "multi_step", "query": "Compare token bucket and leaky bucket rate limiters for bursty LLM traffic, then recommend one for NeuroRoute.", "reference": "token bucket", "grader_type": "rubric"}
 {"id": "b34", "category": "multi_step", "query": "Explain why an independent verifier seeing only (question, evidence, answer) outperforms self-grading on Path C.", "reference": "bias", "grader_type": "rubric"}

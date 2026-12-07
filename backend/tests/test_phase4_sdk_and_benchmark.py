@@ -160,3 +160,22 @@ def test_benchmark_50_isolation_and_summary_json() -> None:
     for sys_name in ("always_large", "neuroroute", "no_escalation", "no_verifier", "always_small"):
         assert sys_name in summary["systems"]
         assert summary["systems"][sys_name]["queries"] == 50
+
+
+def test_grade_answer_numeric_latex_and_b31() -> None:
+    backend_dir = str(REPO_ROOT / "backend")
+    if backend_dir not in sys.path:
+        sys.path.insert(0, backend_dir)
+    from bench.run_benchmark import grade_answer
+
+    assert grade_answer({"grader_type": "numeric", "reference": "20839"}, "The answer is $20{,}839$.", "ok")
+    assert grade_answer({"grader_type": "numeric", "reference": "503673"}, r"Result: 503\,673", "ok")
+
+    bench_path = REPO_ROOT / "backend" / "data" / "benchmark_50.jsonl"
+    b31 = next(
+        json.loads(line)
+        for line in bench_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and json.loads(line)["id"] == "b31"
+    )
+    assert b31["reference"] == "929"
+    assert grade_answer(b31, "929", "ok")
