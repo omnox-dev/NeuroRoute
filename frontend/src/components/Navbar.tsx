@@ -1,26 +1,41 @@
-import React from 'react';
-import { Activity, BarChart3, GitBranch, Sliders } from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, BarChart3, GitBranch, KeyRound, Sliders, X } from 'lucide-react';
+import { getApiUrl, getBearerToken, setApiUrl, setBearerToken } from '../api/client';
 
 export type TabId = 'router' | 'benchmark' | 'insights';
 
 interface NavbarProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
-  warmingUp: boolean;
-  onToggleWarmup: () => void;
+  apiConnected: boolean;
+  apiLatencyMs: number | null;
+  onRefreshHealth: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onTabChange,
-  warmingUp,
-  onToggleWarmup,
+  apiConnected,
+  apiLatencyMs,
+  onRefreshHealth,
 }) => {
+  const [showConnect, setShowConnect] = useState(false);
+  const [apiUrlInput, setApiUrlInput] = useState(() => getApiUrl());
+  const [tokenInput, setTokenInput] = useState(() => getBearerToken());
+
   const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'router', label: 'Live Router', icon: <GitBranch className="w-3.5 h-3.5" /> },
     { id: 'benchmark', label: 'Benchmark (50)', icon: <BarChart3 className="w-3.5 h-3.5" /> },
     { id: 'insights', label: 'Policy & Insights', icon: <Sliders className="w-3.5 h-3.5" /> },
   ];
+
+  const handleSaveConnect = (e: React.FormEvent) => {
+    e.preventDefault();
+    setApiUrl(apiUrlInput);
+    setBearerToken(tokenInput);
+    onRefreshHealth();
+    setShowConnect(false);
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#222834] bg-[#090B0F]/95 backdrop-blur-sm">
@@ -59,32 +74,83 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
         </div>
 
-        <div className="hidden md:flex items-center gap-3 text-[12px]">
+        <div className="relative flex items-center gap-2.5 text-[12px]">
           <button
-            onClick={onToggleWarmup}
-            title="Click to preview cold-start warm-up state"
-            className="flex items-center gap-2 px-2.5 py-1 rounded border border-[#222834] bg-[#101319] hover:border-[#2E3646] transition-colors cursor-pointer"
+            type="button"
+            onClick={() => onRefreshHealth()}
+            title="Click to re-check GET /health"
+            className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded border border-[#222834] bg-[#101319] hover:border-[#2E3646] transition-colors cursor-pointer"
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                warmingUp ? 'bg-[#D99126] animate-pulse' : 'bg-[#34A87A]'
+                apiConnected ? 'bg-[#34A87A]' : 'bg-[#D99126]'
               }`}
             />
             <span className="font-mono text-[#8C95A4]">
-              {warmingUp ? 'API: Warming up (~15s)' : 'API: Ready (11ms)'}
+              {apiConnected
+                ? `API: Ready (${apiLatencyMs ?? 1}ms)`
+                : 'API: Offline (Demo Mode)'}
             </span>
           </button>
-          <span className="text-[#5C6472] font-mono">
-            Cost at list price · Dec 2026
-          </span>
+
+          <button
+            type="button"
+            onClick={() => setShowConnect((v) => !v)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#2E3646] bg-[#161B24] hover:border-[#4B83E8]/60 text-[12px] font-medium text-[#ECEEF2] transition-colors cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-[#4B83E8]" />
+            <span>Connect Local API</span>
+          </button>
+
+          {showConnect && (
+            <form
+              onSubmit={handleSaveConnect}
+              className="absolute right-0 top-10 w-80 rounded-md border border-[#2E3646] bg-[#101319] p-3.5 shadow-xl space-y-3 z-50"
+            >
+              <div className="flex items-center justify-between border-b border-[#222834] pb-2">
+                <span className="text-[12px] font-semibold text-[#ECEEF2]">
+                  Local Sidecar Connection
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowConnect(false)}
+                  className="text-[#5C6472] hover:text-[#ECEEF2] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono text-[#8C95A4]">API Base URL</label>
+                <input
+                  type="text"
+                  value={apiUrlInput}
+                  onChange={(e) => setApiUrlInput(e.target.value)}
+                  placeholder="http://127.0.0.1:4000"
+                  className="w-full rounded border border-[#222834] bg-[#090B0F] px-2.5 py-1.5 text-[11px] font-mono text-[#ECEEF2] focus:outline-none focus:border-[#4B83E8]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono text-[#8C95A4]">
+                  Bearer Token (nr_local_...)
+                </label>
+                <input
+                  type="password"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="nr_local_..."
+                  className="w-full rounded border border-[#222834] bg-[#090B0F] px-2.5 py-1.5 text-[11px] font-mono text-[#ECEEF2] focus:outline-none focus:border-[#4B83E8]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-1.5 rounded bg-[#ECEEF2] hover:bg-white text-[#090B0F] text-[12px] font-semibold cursor-pointer transition-colors"
+              >
+                Save &amp; Check Health
+              </button>
+            </form>
+          )}
         </div>
       </div>
-
-      {warmingUp && (
-        <div className="border-t border-[#D99126]/30 bg-[#D99126]/10 px-4 py-1.5 text-center text-[12px] text-[#E6C17A]">
-          Inference backend is waking from free-tier sleep (~15s). Stored benchmark results and cached replays remain available.
-        </div>
-      )}
     </header>
   );
 };

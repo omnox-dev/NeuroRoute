@@ -43,3 +43,8 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Internal planning, devlogs & swarm docs
+swarmdocs/
+IMPLEMENTATION_PLAN.md
+DEVLOG.md
