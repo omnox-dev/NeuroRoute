@@ -67,13 +67,24 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
     { key: 'confidence_threshold', label: 'confidence_threshold (Escalation)', desc: 'Minimum gate score before mid-flight reroute', min: 0.55, max: 0.92 },
   ];
 
-  const pathCounts = (liveSim?.path_counts ?? {}) as Record<string, number>;
-  const simTotal = liveSim
-    ? Math.max(1, (pathCounts.A ?? 0) + (pathCounts.B ?? 0) + (pathCounts.C ?? 0))
-    : 1;
-  const pctA = liveSim ? Math.round(((pathCounts.A ?? 0) / simTotal) * 100) : 0;
-  const pctB = liveSim ? Math.round(((pathCounts.B ?? 0) / simTotal) * 100) : 0;
-  const pctC = liveSim ? Math.round(((pathCounts.C ?? 0) / simTotal) * 100) : 0;
+  const pathMix = (liveSim?.path_mix ?? {}) as {
+    A?: number;
+    B?: number;
+    C?: number;
+    counts?: Record<string, number>;
+  };
+  const pathCounts = (pathMix.counts ?? liveSim?.path_counts ?? {}) as Record<string, number>;
+  const simTotal = Math.max(1, (pathCounts.A ?? 0) + (pathCounts.B ?? 0) + (pathCounts.C ?? 0));
+  const pctA = liveSim
+    ? Math.round(typeof pathMix.A === 'number' ? pathMix.A : ((pathCounts.A ?? 0) / simTotal) * 100)
+    : 0;
+  const pctB = liveSim
+    ? Math.round(typeof pathMix.B === 'number' ? pathMix.B : ((pathCounts.B ?? 0) / simTotal) * 100)
+    : 0;
+  const pctC = liveSim
+    ? Math.round(typeof pathMix.C === 'number' ? pathMix.C : ((pathCounts.C ?? 0) / simTotal) * 100)
+    : 0;
+  const simCount = liveSim?.sample_size ?? liveSim?.total ?? liveSim?.total_queries ?? 0;
 
   return (
     <div className="space-y-5">
@@ -130,7 +141,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
             </h2>
             <p className="text-[12px] text-[#8C95A4]">
               {liveSim
-                ? `Source: ${liveSim.source} (${liveSim.total} queries)`
+                ? `Source: ${liveSim.source} (${simCount} queries)`
                 : 'Connect Local API (top-right) to run live POST /simulate.'}
             </p>
           </div>
