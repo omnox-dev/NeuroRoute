@@ -117,6 +117,19 @@ cd studio/backend && pytest tests -v
 
 ---
 
+## Tier 0 Training Datasets (All Public Open-Source)
+
+- **v1 (`tier0_weights.json`, SDK default):** Compact hand-built baseline dataset ([`train.csv`](studio/backend/data/train.csv)).
+- **v2 (`tier0_v2_weights.json`, optional via `NEUROROUTE_WEIGHTS_PATH`):** Trained offline via [`train_tier0_v2.py`](studio/backend/train/train_tier0_v2.py) on deduplicated examples sampled from six public HuggingFace datasets (labels mapped from each dataset's task type):
+  - `routellm/gpt4_dataset` (routing / complexity)
+  - `openai/gsm8k` (math & multi-step reasoning)
+  - `deepset/prompt-injections` (safety / adversarial detection)
+  - `google-research-datasets/nq_open` (open-domain QA)
+  - `hotpotqa/hotpot_qa` (multi-hop retrieval QA)
+  - `databricks/databricks-dolly-15k` (general instruction following)
+
+---
+
 ## Notes
 
 - **Weights:** Built-in SDK default is `tier0_weights.json` (v1); set `NEUROROUTE_WEIGHTS_PATH=neuroroute-sdk/neuroroute/assets/tier0_v2_weights.json` to use v2.
