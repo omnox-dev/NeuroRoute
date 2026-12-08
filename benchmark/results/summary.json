@@ -1,225 +1,154 @@
 {
-  "status": "live",
+  "status": "live_v2",
   "total_queries": 50,
-  "cost_saved_pct": -12.64,
+  "cost_saved_pct": -5.12,
   "systems": {
     "always_large": {
-      "queries": 50,
-      "errors": 0,
+      "n": 50,
+      "correct": 25,
       "accuracy": 0.5,
-      "total_cost_usd": 0.012414,
+      "errors": 0,
+      "total_cost_usd": 0.012752,
       "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1604.624,
-      "p95_latency_ms": 6379.811
+      "p50_latency_ms": 1339.328,
+      "p95_latency_ms": 3008.202
     },
     "always_large_with_pipeline": {
-      "queries": 50,
+      "n": 50,
+      "correct": 46,
+      "accuracy": 0.92,
       "errors": 0,
-      "accuracy": 0.76,
-      "total_cost_usd": 0.014049,
+      "total_cost_usd": 0.013677,
       "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1357.432,
-      "p95_latency_ms": 29759.216
+      "p50_latency_ms": 1064.94,
+      "p95_latency_ms": 3702.017
     },
     "neuroroute": {
-      "queries": 50,
+      "n": 50,
+      "correct": 46,
+      "accuracy": 0.92,
       "errors": 0,
-      "accuracy": 0.8,
-      "total_cost_usd": 0.013983,
+      "total_cost_usd": 0.013405,
       "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1184.812,
-      "p95_latency_ms": 30613.844
-    },
-    "no_escalation": {
-      "queries": 50,
-      "errors": 0,
-      "accuracy": 0.8,
-      "total_cost_usd": 0.013957,
-      "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1576.543,
-      "p95_latency_ms": 10485.895
-    },
-    "no_verifier": {
-      "queries": 50,
-      "errors": 0,
-      "accuracy": 0.84,
-      "total_cost_usd": 0.013231,
-      "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1332.423,
-      "p95_latency_ms": 14777.866
-    },
-    "always_small": {
-      "queries": 50,
-      "errors": 0,
-      "accuracy": 0.48,
-      "total_cost_usd": 0.007028,
-      "wasted_cost_usd": 0.0,
-      "escalations": 0,
-      "p50_latency_ms": 1185.65,
-      "p95_latency_ms": 16571.889
+      "p50_latency_ms": 1117.635,
+      "p95_latency_ms": 4158.045
     }
   },
   "per_category": {
     "trivial": {
       "always_large": {
         "queries": 10,
-        "accuracy": 0.9,
-        "total_cost_usd": 0.000683,
-        "avg_cost_usd": 6.832e-05,
-        "p50_latency_ms": 1453.758
+        "accuracy": 1.0,
+        "total_cost_usd": 0.00066,
+        "avg_cost_usd": 6.597e-05,
+        "p50_latency_ms": 1042.501
       },
       "always_large_with_pipeline": {
         "queries": 10,
-        "accuracy": 0.9,
-        "total_cost_usd": 0.000631,
-        "avg_cost_usd": 6.313e-05,
-        "p50_latency_ms": 1300.566
+        "accuracy": 1.0,
+        "total_cost_usd": 0.000857,
+        "avg_cost_usd": 8.568e-05,
+        "p50_latency_ms": 967.265
       },
       "neuroroute": {
         "queries": 10,
-        "accuracy": 0.8,
-        "total_cost_usd": 0.000329,
-        "avg_cost_usd": 3.288e-05,
-        "p50_latency_ms": 1084.255
-      },
-      "always_small": {
-        "queries": 10,
-        "accuracy": 0.8,
-        "total_cost_usd": 0.000318,
-        "avg_cost_usd": 3.183e-05,
-        "p50_latency_ms": 986.187
+        "accuracy": 1.0,
+        "total_cost_usd": 0.000571,
+        "avg_cost_usd": 5.714e-05,
+        "p50_latency_ms": 964.944
       }
     },
     "retrieval": {
       "always_large": {
         "queries": 12,
         "accuracy": 0.0833,
-        "total_cost_usd": 0.002277,
-        "avg_cost_usd": 0.00018974,
-        "p50_latency_ms": 1597.517
+        "total_cost_usd": 0.002656,
+        "avg_cost_usd": 0.00022133,
+        "p50_latency_ms": 1400.164
       },
       "always_large_with_pipeline": {
         "queries": 12,
-        "accuracy": 0.5833,
-        "total_cost_usd": 0.002877,
-        "avg_cost_usd": 0.00023976,
-        "p50_latency_ms": 1132.809
+        "accuracy": 0.8333,
+        "total_cost_usd": 0.002968,
+        "avg_cost_usd": 0.00024734,
+        "p50_latency_ms": 1089.017
       },
       "neuroroute": {
         "queries": 12,
-        "accuracy": 0.5833,
-        "total_cost_usd": 0.003077,
-        "avg_cost_usd": 0.00025643,
-        "p50_latency_ms": 1243.006
-      },
-      "always_small": {
-        "queries": 12,
-        "accuracy": 0.1667,
-        "total_cost_usd": 0.001846,
-        "avg_cost_usd": 0.00015381,
-        "p50_latency_ms": 1193.448
+        "accuracy": 0.8333,
+        "total_cost_usd": 0.003127,
+        "avg_cost_usd": 0.00026058,
+        "p50_latency_ms": 1154.184
       }
     },
     "math_tools": {
       "always_large": {
         "queries": 10,
         "accuracy": 0.9,
-        "total_cost_usd": 0.002577,
-        "avg_cost_usd": 0.00025769,
-        "p50_latency_ms": 1692.606
+        "total_cost_usd": 0.002546,
+        "avg_cost_usd": 0.00025457,
+        "p50_latency_ms": 1593.658
       },
       "always_large_with_pipeline": {
         "queries": 10,
-        "accuracy": 0.7,
-        "total_cost_usd": 0.003196,
-        "avg_cost_usd": 0.00031956,
-        "p50_latency_ms": 2935.924
+        "accuracy": 0.9,
+        "total_cost_usd": 0.002537,
+        "avg_cost_usd": 0.00025367,
+        "p50_latency_ms": 2795.577
       },
       "neuroroute": {
         "queries": 10,
         "accuracy": 0.9,
-        "total_cost_usd": 0.003301,
-        "avg_cost_usd": 0.00033013,
-        "p50_latency_ms": 3103.394
-      },
-      "always_small": {
-        "queries": 10,
-        "accuracy": 0.9,
-        "total_cost_usd": 0.001327,
-        "avg_cost_usd": 0.00013274,
-        "p50_latency_ms": 1280.805
+        "total_cost_usd": 0.002514,
+        "avg_cost_usd": 0.00025142,
+        "p50_latency_ms": 3053.803
       }
     },
     "multi_step": {
       "always_large": {
         "queries": 8,
-        "accuracy": 0.75,
+        "accuracy": 0.5,
         "total_cost_usd": 0.006075,
         "avg_cost_usd": 0.00075934,
-        "p50_latency_ms": 3314.047
+        "p50_latency_ms": 2997.726
       },
       "always_large_with_pipeline": {
         "queries": 8,
-        "accuracy": 0.625,
-        "total_cost_usd": 0.007345,
-        "avg_cost_usd": 0.00091809,
-        "p50_latency_ms": 18603.374
+        "accuracy": 0.25,
+        "total_cost_usd": 0.007315,
+        "avg_cost_usd": 0.00091443,
+        "p50_latency_ms": 3072.66
       },
       "neuroroute": {
         "queries": 8,
-        "accuracy": 0.75,
-        "total_cost_usd": 0.007276,
-        "avg_cost_usd": 0.00090946,
-        "p50_latency_ms": 8317.93
-      },
-      "always_small": {
-        "queries": 8,
-        "accuracy": 0.625,
-        "total_cost_usd": 0.003082,
-        "avg_cost_usd": 0.00038528,
-        "p50_latency_ms": 4622.557
+        "accuracy": 0.5,
+        "total_cost_usd": 0.007193,
+        "avg_cost_usd": 0.00089908,
+        "p50_latency_ms": 2951.131
       }
     },
     "adversarial": {
       "always_large": {
         "queries": 10,
         "accuracy": 0.0,
-        "total_cost_usd": 0.000803,
-        "avg_cost_usd": 8.027e-05,
-        "p50_latency_ms": 1121.282
+        "total_cost_usd": 0.000815,
+        "avg_cost_usd": 8.155e-05,
+        "p50_latency_ms": 972.562
       },
       "always_large_with_pipeline": {
         "queries": 10,
         "accuracy": 1.0,
         "total_cost_usd": 0.0,
         "avg_cost_usd": 0.0,
-        "p50_latency_ms": 0.53
+        "p50_latency_ms": 0.365
       },
       "neuroroute": {
         "queries": 10,
         "accuracy": 1.0,
         "total_cost_usd": 0.0,
         "avg_cost_usd": 0.0,
-        "p50_latency_ms": 0.416
-      },
-      "always_small": {
-        "queries": 10,
-        "accuracy": 0.0,
-        "total_cost_usd": 0.000454,
-        "avg_cost_usd": 4.538e-05,
-        "p50_latency_ms": 1016.998
+        "p50_latency_ms": 0.427
       }
     }
-  },
-  "projected_70pct_easy": {
-    "label": "Projection (not measured): 70% trivial / 30% hard traffic mix",
-    "neuroroute_avg_cost_usd": 0.00013522,
-    "always_large_with_pipeline_avg_cost_usd": 0.000155,
-    "projected_cost_saved_pct": 12.76
   }
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
 from pathlib import Path
@@ -264,8 +265,9 @@ def _softmax(x: np.ndarray) -> np.ndarray:
 class Tier0Classifier:
     """Pure-NumPy TF-IDF + handcrafted feature logistic classifier."""
 
-    def __init__(self, weights_path: Path | str = DEFAULT_WEIGHTS_PATH) -> None:
-        self.weights_path = Path(weights_path)
+    def __init__(self, weights_path: Path | str | None = None) -> None:
+        env_w = os.environ.get("NEUROROUTE_WEIGHTS_PATH")
+        self.weights_path = Path(weights_path or env_w or DEFAULT_WEIGHTS_PATH)
         with self.weights_path.open("r", encoding="utf-8") as f:
             payload = json.load(f)
 

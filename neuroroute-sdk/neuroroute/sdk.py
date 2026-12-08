@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import os
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Protocol, runtime_checkable
 
 from .engine import GraphExecutor
 from .nodes.retrieve import LocalBM25Retriever
@@ -44,6 +45,76 @@ def _resolve_existing_path(candidate: str | Path, fallback: Path) -> Path:
     return fallback.resolve()
 
 
+@runtime_checkable
+class BaseClassifier(Protocol):
+    """Protocol for pluggable NeuroRoute classifiers."""
+
+    def classify(self, query: str, config: Optional[dict[str, Any]] = None) -> Tier0Vector:
+        ...
+
+
+def _coerce_tier0(result: Any, latency_ms: float, path_map: dict[str, str] | None = None) -> Tier0Vector:
+    if isinstance(result, Tier0Vector):
+        return result
+    if isinstance(result, dict):
+        if "recommended_path" in result:
+            return Tier0Vector(**result)
+        raw = str(result.get("path") or result.get("model_name") or result.get("model") or "path_a")
+    else:
+        raw = str(result or "path_a")
+
+    key = raw.strip().lower()
+    if path_map and raw in path_map:
+        path = path_map[raw]
+    elif path_map and key in path_map:
+        path = path_map[key]
+    elif key in {"path_a", "a", "easy", "small"} or any(k in key for k in ("8b", "20b", "mini", "lite", "small")):
+        path = "path_a"
+    elif key in {"path_c", "c", "hard", "tool", "reasoning"} or any(k in key for k in ("o1", "o3", "r1", "reason")):
+        path = "path_c"
+    elif key in {"path_b", "b", "moderate", "rag", "large"}:
+        path = "path_b"
+    else:
+        path = "path_b"
+
+    return Tier0Vector(
+        reasoning_depth=0.15 if path == "path_a" else (0.55 if path == "path_b" else 0.85),
+        needs_retrieval=0.75 if path == "path_b" else 0.0,
+        needs_tool=0.75 if path == "path_c" else 0.0,
+        domain_risk=0.0,
+        recommended_path=path,
+        confidence=0.85,
+        latency_ms=round(latency_ms, 3),
+    )
+
+
+class _ExternalRouterAdapter:
+    """Adapts a callable or LLMRouter-style (.route_single) router to BaseClassifier."""
+
+    def __init__(self, router: Any, path_map: dict[str, str] | None = None) -> None:
+        self._router = router
+        self._path_map = path_map
+
+    def classify(self, query: str, config: Optional[dict[str, Any]] = None) -> Tier0Vector:
+        t0 = time.perf_counter()
+        if hasattr(self._router, "route_single"):
+            out = self._router.route_single({"query": query})
+        elif callable(self._router):
+            out = self._router(query)
+        else:
+            raise TypeError(
+                "classifier must implement .classify(query), .route_single(data), or be callable"
+            )
+        return _coerce_tier0(out, (time.perf_counter() - t0) * 1000.0, self._path_map)
+
+
+def adapt_classifier(classifier: Any, path_map: dict[str, str] | None = None) -> BaseClassifier:
+    """Normalize a native classifier, callable, or LLMRouter MetaRouter to BaseClassifier."""
+    if hasattr(classifier, "classify"):
+        return classifier
+    return _ExternalRouterAdapter(classifier, path_map=path_map)
+
+
 class NeuroRoute:
     """In-process NeuroRoute DAG router reading neuroroute.graph.json & tier0_weights.json."""
 
@@ -55,6 +126,8 @@ class NeuroRoute:
         db_path: str | Path | None = None,
         corpus_dir: str | Path | None = None,
         env_path: str | Path | None = None,
+        classifier: BaseClassifier | Callable[[str], Any] | Any | None = None,
+        path_map: dict[str, str] | None = None,
     ) -> None:
         if env_path is not None:
             _load_dotenv_file(Path(env_path))
@@ -76,7 +149,11 @@ class NeuroRoute:
             else DEFAULT_WEIGHTS_PATH
         )
 
-        classifier = Tier0Classifier(resolved_weights)
+        active_classifier = (
+            adapt_classifier(classifier, path_map=path_map)
+            if classifier is not None
+            else Tier0Classifier(resolved_weights)
+        )
         retriever = LocalBM25Retriever(corpus_dir) if corpus_dir is not None else None
         trace_store = TraceStore(db_path=db_path) if db_path is not None else None
         self.graph_path = resolved_graph
@@ -84,7 +161,7 @@ class NeuroRoute:
         self.executor = GraphExecutor(
             graph=resolved_graph,
             retriever=retriever,
-            classifier=classifier,
+            classifier=active_classifier,
             trace_store=trace_store,
         )
 

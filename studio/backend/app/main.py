@@ -45,7 +45,10 @@ class SimulateRequest(BaseModel):
 
 def _load_benchmark_tier0_features() -> list[dict[str, float]]:
     """Compute real Tier 0 feature vectors from benchmark_50.jsonl when traces.db is sparse."""
-    bench_path = _REPO_ROOT.parent / "benchmark" / "data" / "benchmark_50.jsonl"
+    bench_root = _REPO_ROOT.parent / "benchmark"
+    if not bench_root.exists():
+        bench_root = _REPO_ROOT.parents[1] / "neuroroute-benchmark"
+    bench_path = bench_root / "data" / "benchmark_50.jsonl"
     if not bench_path.exists():
         return []
     from neuroroute.tier0 import classify_query
@@ -328,6 +331,8 @@ def create_app() -> FastAPI:
         _auth: str = Depends(require_local_auth),
     ) -> dict[str, Any]:
         bench_dir = _REPO_ROOT.parent / "benchmark"
+        if not bench_dir.exists():
+            bench_dir = _REPO_ROOT.parents[1] / "neuroroute-benchmark"
         summary_path = bench_dir / "results" / "summary.json"
         csv_path = bench_dir / "results" / "benchmark_latest.csv"
         if summary_path.exists():
@@ -534,6 +539,8 @@ def create_app() -> FastAPI:
         }
 
     bench_site_dir = _REPO_ROOT.parent / "benchmark"
+    if not bench_site_dir.exists():
+        bench_site_dir = _REPO_ROOT.parents[1] / "neuroroute-benchmark"
     if bench_site_dir.exists() and bench_site_dir.is_dir():
         application.mount(
             "/benchmark-report",
@@ -541,9 +548,10 @@ def create_app() -> FastAPI:
             name="benchmark_report",
         )
 
-    dist_dir = Path(
-        os.environ.get("NEUROROUTE_STATIC_DIR") or (_REPO_ROOT / "frontend" / "dist")
-    )
+    env_static = os.environ.get("NEUROROUTE_STATIC_DIR")
+    repo_dist = _REPO_ROOT / "frontend" / "dist"
+    pkg_static = Path(__file__).resolve().parent / "static"
+    dist_dir = Path(env_static) if env_static else (repo_dist if repo_dist.exists() else pkg_static)
     if dist_dir.exists() and dist_dir.is_dir():
         application.mount(
             "/",

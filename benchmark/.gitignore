@@ -1,0 +1,13 @@
+# Secrets & local runtime
+.env
+.env.*
+!.env.example
+*.db
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local v1 backup
+results_v1_backup/

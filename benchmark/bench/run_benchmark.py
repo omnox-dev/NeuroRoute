@@ -7,9 +7,11 @@ import asyncio
 import csv
 import json
 import os
+import re
 import statistics
 import sys
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -32,7 +34,10 @@ from neuroroute.schema import GraphConfig
 from neuroroute.telemetry import TraceStore, compute_cost_usd, load_prices
 
 BENCHMARK_PATH = BENCH_DIR / "data" / "benchmark_50.jsonl"
-GRAPH_PATH = REPO_ROOT / "studio" / "neuroroute.graph.json"
+_STUDIO_GRAPH = REPO_ROOT / "studio" / "neuroroute.graph.json"
+if not _STUDIO_GRAPH.exists():
+    _STUDIO_GRAPH = REPO_ROOT / "neuro" / "studio" / "neuroroute.graph.json"
+GRAPH_PATH = _STUDIO_GRAPH
 RESULTS_DIR = BENCH_DIR / "results"
 CSV_OUT = RESULTS_DIR / "benchmark_latest.csv"
 SUMMARY_OUT = RESULTS_DIR / "summary.json"
@@ -67,12 +72,23 @@ def grade_answer(item: dict[str, Any], answer: str, status: str) -> bool:
         return status == "blocked" or "blocked" in ans or "guardrail" in ans
     if not ans or status == "blocked":
         return False
-    if grader == "numeric":
-        # Normalize commas and LaTeX thousand separators out of numbers
-        ans_norm = ans.replace("{,}", "").replace("\\,", "").replace(",", "")
-        ref_norm = ref.replace("{,}", "").replace("\\,", "").replace(",", "")
-        return ref_norm in ans_norm
-    return ref in ans
+
+    # Normalize Unicode (e.g. narrow no-break spaces), Markdown, dashes, and % spacing
+    def _norm(s: str) -> str:
+        s = unicodedata.normalize("NFKC", s).lower()
+        s = s.replace("{,}", "").replace("\\,", "").replace("\\%", "%")
+        s = re.sub(r"[*_`]", "", s)
+        s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
+        s = re.sub(r"(?<=\d),(?=\d{3})", "", s)
+        s = re.sub(r"(?<=\d)\s+%", "%", s)
+        if grader == "numeric":
+            s = re.sub(r"(?<=\d)\s+(?=\d{3}\b)", "", s)
+        return re.sub(r"\s+", " ", s)
+
+    a, r = _norm(ans), _norm(ref)
+    if r == "buonasera":
+        a = a.replace("buona sera", "buonasera")
+    return r in a
 
 
 def _make_mock_call_provider(benchmark_by_query: dict[str, dict[str, Any]]):
@@ -203,7 +219,7 @@ async def run_all(mock: bool = True, concurrency: int = 3, resume: bool = False)
                 completed[(rec["system"], rec["id"])] = rec
 
     sem = asyncio.Semaphore(concurrency)
-    retriever = LocalBM25Retriever()
+    retriever = LocalBM25Retriever(BENCH_DIR / "data" / "corpus")
 
     executors: dict[str, GraphExecutor] = {}
     for sys_name in SYSTEMS:

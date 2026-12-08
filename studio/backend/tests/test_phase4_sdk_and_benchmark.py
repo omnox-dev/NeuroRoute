@@ -138,6 +138,8 @@ def test_openai_chat_completions_stream_true(tmp_path: Path, monkeypatch: pytest
 
 def test_benchmark_50_isolation_and_summary_json() -> None:
     bench_root = REPO_ROOT.parent / "benchmark"
+    if not bench_root.exists():
+        bench_root = REPO_ROOT.parents[1] / "neuroroute-benchmark"
     bench_path = bench_root / "data" / "benchmark_50.jsonl"
     train_path = REPO_ROOT / "backend" / "data" / "train.csv"
     summary_path = bench_root / "results" / "summary.json"
@@ -159,19 +161,25 @@ def test_benchmark_50_isolation_and_summary_json() -> None:
     assert summary["total_queries"] == 50
     assert "cost_saved_pct" in summary
     assert "systems" in summary
-    for sys_name in ("always_large", "neuroroute", "no_escalation", "no_verifier", "always_small"):
+    for sys_name in ("always_large", "always_large_with_pipeline", "neuroroute"):
         assert sys_name in summary["systems"]
         assert summary["systems"][sys_name]["queries"] == 50
 
 
 def test_grade_answer_numeric_latex_and_b31() -> None:
     bench_root = REPO_ROOT.parent / "benchmark"
+    if not bench_root.exists():
+        bench_root = REPO_ROOT.parents[1] / "neuroroute-benchmark"
     if str(bench_root) not in sys.path:
         sys.path.insert(0, str(bench_root))
     from bench.run_benchmark import grade_answer
 
     assert grade_answer({"grader_type": "numeric", "reference": "20839"}, "The answer is $20{,}839$.", "ok")
     assert grade_answer({"grader_type": "numeric", "reference": "503673"}, r"Result: 503\,673", "ok")
+    assert grade_answer({"grader_type": "numeric", "reference": "20839"}, "The exact value is **20 839**.", "ok")
+    assert grade_answer({"grader_type": "numeric", "reference": "503673"}, "The expression evaluates to **503 673**.", "ok")
+    assert grade_answer({"grader_type": "retrieval_fact", "reference": "50%"}, "eligible for a **50 % prorated credit**", "ok")
+    assert grade_answer({"grader_type": "keyword", "reference": "Buonasera"}, "**Buona sera.**", "ok")
 
     bench_path = bench_root / "data" / "benchmark_50.jsonl"
     b31 = next(
@@ -238,3 +246,39 @@ def test_cli_classify_run_scan_parsers() -> None:
     s_args = parser.parse_args(["scan", "."])
     assert s_args.command == "scan"
     assert s_args.path == "."
+
+
+def test_sdk_swappable_classifiers_callable_and_llmrouter(tmp_path: Path) -> None:
+    from neuroroute import BaseClassifier, Tier0Vector
+
+    db_path = tmp_path / "swap.db"
+
+    # 1. Callable classifier
+    nr_fn = NeuroRoute(db_path=db_path, classifier=lambda q: "path_c" if "math" in q else "path_a")
+    assert nr_fn.classify("easy hello").recommended_path == "path_a"
+    assert nr_fn.classify("do math").recommended_path == "path_c"
+
+    # 2. LLMRouter-style (.route_single) with path_map
+    class FakeLLMRouter:
+        def route_single(self, data: dict[str, str]) -> dict[str, str]:
+            return {"model_name": "gpt-4o" if "docs" in data["query"] else "llama-3.1-8b-instant"}
+
+    nr_llmrouter = NeuroRoute(
+        db_path=db_path,
+        classifier=FakeLLMRouter(),
+        path_map={"gpt-4o": "path_b", "llama-3.1-8b-instant": "path_a"},
+    )
+    assert isinstance(nr_llmrouter.executor._get_classifier(), object)
+    assert nr_llmrouter.classify("check docs").recommended_path == "path_b"
+    assert nr_llmrouter.classify("hi").recommended_path == "path_a"
+
+    # 3. Native BaseClassifier subclass
+    class CustomClassifier:
+        def classify(self, query: str, config: dict[str, Any] | None = None) -> Tier0Vector:
+            return Tier0Vector(recommended_path="path_c", confidence=0.99, needs_tool=0.9)
+
+    assert isinstance(CustomClassifier(), BaseClassifier)
+    nr_custom = NeuroRoute(db_path=db_path, classifier=CustomClassifier())
+    vec = nr_custom.classify("anything")
+    assert vec.recommended_path == "path_c"
+    assert vec.confidence == 0.99

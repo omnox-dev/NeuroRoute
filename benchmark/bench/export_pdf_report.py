@@ -16,17 +16,15 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 BENCH_DIR = Path(__file__).resolve().parents[1]
 SUMMARY_PATH = BENCH_DIR / "results" / "summary.json"
-CSV_PATH = BENCH_DIR / "results" / "benchmark_latest.csv"
+_V2_CSV = BENCH_DIR / "results" / "benchmark_v2_latest.csv"
+CSV_PATH = _V2_CSV if _V2_CSV.exists() else (BENCH_DIR / "results" / "benchmark_latest.csv")
 BENCH_JSONL = BENCH_DIR / "data" / "benchmark_50.jsonl"
 PDF_OUT = BENCH_DIR / "results" / "BENCHMARK_INPUT_OUTPUT_REPORT.pdf"
 PDF_ALL_OUT = BENCH_DIR / "results" / "BENCHMARK_ALL_300_INPUT_OUTPUT_REPORT.pdf"
 SYSTEM_ORDER = (
     "neuroroute",
-    "no_verifier",
-    "no_escalation",
-    "always_large_with_pipeline",
     "always_large",
-    "always_small",
+    "always_large_with_pipeline",
 )
 
 
@@ -100,14 +98,7 @@ def generate_pdf() -> Path:
     ]
 
     sys_data = [["System", "Accuracy", "Errors", "Total Cost (USD)", "p50 (ms)", "p95 (ms)"]]
-    for name in (
-        "neuroroute",
-        "no_verifier",
-        "no_escalation",
-        "always_large_with_pipeline",
-        "always_large",
-        "always_small",
-    ):
+    for name in SYSTEM_ORDER:
         m = (summary.get("systems") or {}).get(name)
         if not m:
             continue
@@ -197,9 +188,9 @@ def generate_all_300_pdf() -> Path:
     h2 = ParagraphStyle("H2All", parent=styles["Heading2"], fontName=font_bold, spaceBefore=12, spaceAfter=6)
 
     story = [
-        Paragraph("NeuroRoute - Full 50x6 (300 Runs) Benchmark Input & Output Report", title_style),
+        Paragraph("NeuroRoute - 50x3 (150 Runs) Benchmark Input & Output Report", title_style),
         Paragraph(
-            f"All 6 systems across all {summary.get('total_queries', 50)} queries from benchmark_latest.csv.",
+            f"Comparing neuroroute, always_large, and always_large_with_pipeline across all {summary.get('total_queries', 50)} queries.",
             normal_style,
         ),
         Spacer(1, 10),

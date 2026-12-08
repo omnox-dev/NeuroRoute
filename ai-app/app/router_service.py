@@ -22,7 +22,7 @@ _paths: Optional[AppPaths] = None
 def _find_env_path() -> Optional[Path]:
     for candidate in (
         APP_ROOT / ".env",
-        APP_ROOT.parent / ".env",
+        APP_ROOT.parent / "neuro" / ".env",
     ):
         if candidate.is_file():
             return candidate
