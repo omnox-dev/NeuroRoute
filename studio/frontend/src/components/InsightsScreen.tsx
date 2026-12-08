@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, RotateCcw } from 'lucide-react';
-import { getBenchmarkResults, simulatePolicy, type SimulationResult } from '../api/client';
+import { getBenchmarkResults, getTraces, simulatePolicy, type SimulationResult } from '../api/client';
 import { DEFAULT_THRESHOLDS } from '../data/presets';
 import { PolicyThresholds } from '../types';
 
@@ -12,11 +12,14 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
   const [thresholds, setThresholds] = useState<PolicyThresholds>(DEFAULT_THRESHOLDS);
   const [liveSim, setLiveSim] = useState<SimulationResult | null>(null);
   const [failures, setFailures] = useState<Record<string, string>[]>([]);
+  // DEMO-ONLY: live traces state (remove after demo)
+  const [liveTraces, setLiveTraces] = useState<Array<Record<string, unknown>>>([]);
 
   useEffect(() => {
     if (!apiConnected) {
       setLiveSim(null);
       setFailures([]);
+      setLiveTraces([]);
       return;
     }
     let cancelled = false;
@@ -25,6 +28,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
         if (cancelled) return;
         const rows = Array.isArray(res?.rows) ? (res.rows as Record<string, string>[]) : [];
         setFailures(rows.filter((r) => r.correct === '0').slice(0, 6));
+      })
+      .catch(() => {});
+    // DEMO-ONLY: fetch merged local + remote traces (remove after demo)
+    getTraces(25)
+      .then((rows) => {
+        if (!cancelled) setLiveTraces(rows);
       })
       .catch(() => {});
     return () => {
@@ -218,6 +227,60 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
         ) : (
           <div className="rounded border border-[#222834] bg-[#090B0F] p-4 text-[12px] font-mono text-[#8C95A4]">
             {apiConnected ? 'No failed queries found in benchmark_latest.csv.' : 'Connect Local API to load measured misses from benchmark_latest.csv.'}
+          </div>
+        )}
+      </section>
+      {/* DEMO-ONLY: Live Traces section (remove after demo) */}
+      <section className="rounded-md border border-[#222834] bg-[#101319] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#ECEEF2]">
+              Live Traces (Studio + Connected App)
+            </h2>
+            <p className="text-[12px] text-[#8C95A4]">
+              Recent routed requests from /traces ({liveTraces.length} shown)
+            </p>
+          </div>
+          {apiConnected && (
+            <button
+              type="button"
+              onClick={() => getTraces(25).then(setLiveTraces).catch(() => {})}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#222834] text-[11px] font-mono text-[#ECEEF2] hover:bg-[#1A202C]"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Refresh
+            </button>
+          )}
+        </div>
+
+        {liveTraces.length > 0 ? (
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {liveTraces.map((t, idx) => (
+              <div
+                key={String(t.trace_id ?? idx)}
+                className="rounded border border-[#222834] bg-[#090B0F] p-3 space-y-1 text-[12px]"
+              >
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#8C95A4]">
+                  <span>
+                    {String(t.trace_id ?? 'trace')} · Path {String(t.path_taken ?? '?')} ·{' '}
+                    {String(t.final_model ?? 'model')}
+                  </span>
+                  <span>
+                    {Math.round(Number(t.total_latency_ms ?? 0))} ms · $
+                    {Number(t.total_cost_usd ?? 0).toFixed(6)}
+                  </span>
+                </div>
+                <div className="text-[#ECEEF2] font-medium truncate">
+                  {String(t.query ?? '')}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded border border-[#222834] bg-[#090B0F] p-4 text-[12px] font-mono text-[#8C95A4]">
+            {apiConnected
+              ? 'No traces recorded yet.'
+              : 'Connect API to load live traces.'}
           </div>
         )}
       </section>

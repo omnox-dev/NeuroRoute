@@ -201,9 +201,12 @@ export async function getBenchmarkResults(): Promise<BenchmarkSummaryResponse> {
 
 export async function getTraces(limit = 50): Promise<Array<Record<string, unknown>>> {
   const qs = new URLSearchParams({ limit: String(limit) });
-  return apiFetch<Array<Record<string, unknown>>>(`/traces?${qs.toString()}`, {
+  const res = await apiFetch<
+    Array<Record<string, unknown>> | { traces?: Array<Record<string, unknown>> }
+  >(`/traces?${qs.toString()}`, {
     method: 'GET',
   });
+  return Array.isArray(res) ? res : (res.traces ?? []);
 }
 
 export async function streamRoute(
