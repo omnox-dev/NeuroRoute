@@ -296,7 +296,19 @@ def create_app() -> FastAPI:
         dataset = stored if len(stored) >= 5 else _load_benchmark_tier0_features()
         source = "traces" if len(stored) >= 5 else "benchmark_50_tier0"
 
-        counts = {"A": 0, "B": 0, "C": 0}
+        auto_pipe = executor.graph.pipelines.get("auto")
+        discovered_labels: list[str] = []
+        if auto_pipe is not None:
+            tier0_ids = {n.id for n in auto_pipe.nodes if n.type == "tier0_classifier"}
+            for edge in auto_pipe.edges:
+                if edge.source in tier0_ids and edge.when and edge.when != "always":
+                    lbl = edge.when.removeprefix("path_").upper()
+                    if lbl not in discovered_labels:
+                        discovered_labels.append(lbl)
+        if not discovered_labels:
+            discovered_labels = ["A", "B", "C"]
+
+        counts: dict[str, int] = {lbl: 0 for lbl in discovered_labels}
         escalated = 0
         latencies_ms: list[float] = []
         total_cost = 0.0
@@ -308,17 +320,22 @@ def create_app() -> FastAPI:
             n_tool = float(item.get("needs_tool", 0.0))
             d_risk = float(item.get("domain_risk", 0.0))
             conf = float(item.get("confidence", 0.85))
+            rec = str(item.get("recommended_path", "")).removeprefix("path_").upper()
 
-            if n_tool >= req.needs_tool_c or d_risk >= req.domain_risk_c:
+            if rec and rec not in {"A", "B", "C"} and rec in counts:
+                counts[rec] += 1
+                total_cost += 0.00095
+                latencies_ms.append(480.0)
+            elif (n_tool >= req.needs_tool_c or d_risk >= req.domain_risk_c) and "C" in counts:
                 counts["C"] += 1
                 total_cost += 0.00135
                 latencies_ms.append(620.0)
-            elif n_ret >= req.needs_retrieval_b or r_depth >= req.reasoning_depth_b:
+            elif (n_ret >= req.needs_retrieval_b or r_depth >= req.reasoning_depth_b) and "B" in counts:
                 counts["B"] += 1
                 total_cost += 0.00095
                 latencies_ms.append(480.0)
-            else:
-                if conf < req.confidence_threshold:
+            elif "A" in counts:
+                if conf < req.confidence_threshold and "B" in counts:
                     escalated += 1
                     counts["B"] += 1
                     total_cost += 0.00110
@@ -327,6 +344,11 @@ def create_app() -> FastAPI:
                     counts["A"] += 1
                     total_cost += 0.00018
                     latencies_ms.append(165.0)
+            else:
+                first_lbl = discovered_labels[0]
+                counts[first_lbl] += 1
+                total_cost += 0.00095
+                latencies_ms.append(480.0)
 
         n_total = max(1, len(dataset))
         latencies_sorted = sorted(latencies_ms)
@@ -341,16 +363,17 @@ def create_app() -> FastAPI:
             2,
         )
 
+        dynamic_mix: dict[str, Any] = {
+            lbl: round((cnt / n_total) * 100.0, 1) for lbl, cnt in counts.items()
+        }
+        dynamic_mix["counts"] = counts
+
         return {
             "source": source,
             "sample_size": len(dataset),
+            "graph_paths": discovered_labels,
             "thresholds": req.model_dump(),
-            "path_mix": {
-                "A": round((counts["A"] / n_total) * 100.0, 1),
-                "B": round((counts["B"] / n_total) * 100.0, 1),
-                "C": round((counts["C"] / n_total) * 100.0, 1),
-                "counts": counts,
-            },
+            "path_mix": dynamic_mix,
             "escalation_rate_pct": round((escalated / n_total) * 100.0, 1),
             "est_cost_saved_pct": est_cost_saved_pct,
             "est_p50_ms": round(est_p50_ms, 1),

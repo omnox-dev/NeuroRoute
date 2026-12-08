@@ -76,23 +76,17 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
     { key: 'confidence_threshold', label: 'confidence_threshold (Escalation)', desc: 'Minimum gate score before mid-flight reroute', min: 0.55, max: 0.92 },
   ];
 
-  const pathMix = (liveSim?.path_mix ?? {}) as {
-    A?: number;
-    B?: number;
-    C?: number;
-    counts?: Record<string, number>;
-  };
-  const pathCounts = (pathMix.counts ?? liveSim?.path_counts ?? {}) as Record<string, number>;
-  const simTotal = Math.max(1, (pathCounts.A ?? 0) + (pathCounts.B ?? 0) + (pathCounts.C ?? 0));
-  const pctA = liveSim
-    ? Math.round(typeof pathMix.A === 'number' ? pathMix.A : ((pathCounts.A ?? 0) / simTotal) * 100)
-    : 0;
-  const pctB = liveSim
-    ? Math.round(typeof pathMix.B === 'number' ? pathMix.B : ((pathCounts.B ?? 0) / simTotal) * 100)
-    : 0;
-  const pctC = liveSim
-    ? Math.round(typeof pathMix.C === 'number' ? pathMix.C : ((pathCounts.C ?? 0) / simTotal) * 100)
-    : 0;
+  const pathMix = (liveSim?.path_mix ?? {}) as Record<string, unknown>;
+  const pathEntries: Array<{ label: string; pct: number; color: string }> = (() => {
+    const palette = ['#34A87A', '#4B83E8', '#D99126', '#A855F7', '#EC4899', '#14B8A6'];
+    const keys = Object.keys(pathMix).filter((k) => k !== 'counts' && typeof pathMix[k] === 'number');
+    const finalKeys = keys.length > 0 ? keys : ['A', 'B', 'C'];
+    return finalKeys.map((k, idx) => ({
+      label: k,
+      pct: liveSim ? Math.round(Number(pathMix[k] ?? 0)) : 0,
+      color: palette[idx % palette.length],
+    }));
+  })();
   const simCount = liveSim?.sample_size ?? liveSim?.total ?? liveSim?.total_queries ?? 0;
 
   return (
@@ -175,14 +169,19 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ apiConnected = f
               <div className="space-y-2.5">
                 <div className="text-[12px] font-medium text-[#8C95A4]">Predicted Path Mix</div>
                 <div className="h-3 w-full rounded-sm overflow-hidden flex bg-[#1A202C]">
-                  <div style={{ width: `${pctA}%` }} className="bg-[#34A87A]" />
-                  <div style={{ width: `${pctB}%` }} className="bg-[#4B83E8]" />
-                  <div style={{ width: `${pctC}%` }} className="bg-[#D99126]" />
+                  {pathEntries.map((entry) => (
+                    <div
+                      key={entry.label}
+                      style={{ width: `${entry.pct}%`, backgroundColor: entry.color }}
+                    />
+                  ))}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
-                  <div className="text-[#34A87A]">Path A: {pctA}%</div>
-                  <div className="text-[#4B83E8]">Path B: {pctB}%</div>
-                  <div className="text-[#D99126]">Path C: {pctC}%</div>
+                  {pathEntries.map((entry) => (
+                    <div key={entry.label} style={{ color: entry.color }}>
+                      Path {entry.label}: {entry.pct}%
+                    </div>
+                  ))}
                 </div>
               </div>
             </>

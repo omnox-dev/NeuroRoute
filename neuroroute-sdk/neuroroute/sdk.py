@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import os
+import re
 import time
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -68,7 +69,9 @@ def _coerce_tier0(result: Any, latency_ms: float, path_map: dict[str, str] | Non
         path = path_map[raw]
     elif path_map and key in path_map:
         path = path_map[key]
-    elif key in {"path_a", "a", "easy", "small"} or any(k in key for k in ("8b", "20b", "mini", "lite", "small")):
+    elif key in {"path_a", "a", "easy", "small"} or re.search(
+        r"(?<!\d)(8b|20b)(?![a-z0-9])|\b(mini|lite|small)\b", key
+    ):
         path = "path_a"
     elif key in {"path_c", "c", "hard", "tool", "reasoning"} or any(k in key for k in ("o1", "o3", "r1", "reason")):
         path = "path_c"
