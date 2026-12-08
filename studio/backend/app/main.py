@@ -246,10 +246,40 @@ def create_app() -> FastAPI:
         _auth: str = Depends(require_local_auth),
     ) -> dict[str, Any]:
         executor = get_executor()
-        traces = executor.trace_store.list_traces(limit=limit)
+        local_traces = [t.model_dump() for t in executor.trace_store.list_traces(limit=limit)]
+
+        remote_url = os.environ.get("NEUROROUTE_REMOTE_TRACES_URL", "").strip()
+        if not remote_url:
+            return {
+                "count": len(local_traces),
+                "traces": local_traces,
+            }
+
+        merged: dict[str, dict[str, Any]] = {
+            str(t.get("trace_id")): t for t in local_traces if t.get("trace_id")
+        }
+        try:
+            import httpx
+
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                resp = await client.get(remote_url, params={"limit": limit})
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    for item in payload.get("traces", []):
+                        tid = str(item.get("trace_id") or "")
+                        if tid and tid not in merged:
+                            merged[tid] = item
+        except Exception:
+            pass
+
+        combined = sorted(
+            merged.values(),
+            key=lambda t: str(t.get("created_at") or ""),
+            reverse=True,
+        )[:limit]
         return {
-            "count": len(traces),
-            "traces": [t.model_dump() for t in traces],
+            "count": len(combined),
+            "traces": combined,
         }
 
     @application.post("/simulate")
