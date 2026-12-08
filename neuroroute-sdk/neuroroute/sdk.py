@@ -143,9 +143,11 @@ class NeuroRoute:
             graph_path,
             resolve_bundled_asset(_REPO_ROOT / "neuroroute.graph.json", "neuroroute.graph.json"),
         )
+        env_weights = os.environ.get("NEUROROUTE_WEIGHTS_PATH")
+        effective_weights = weights_path if weights_path is not None else env_weights
         resolved_weights = (
-            _resolve_existing_path(weights_path, DEFAULT_WEIGHTS_PATH)
-            if weights_path is not None
+            _resolve_existing_path(effective_weights, DEFAULT_WEIGHTS_PATH)
+            if effective_weights is not None
             else DEFAULT_WEIGHTS_PATH
         )
 
