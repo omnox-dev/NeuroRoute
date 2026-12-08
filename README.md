@@ -10,17 +10,15 @@
 [![SQLite Traces](https://img.shields.io/badge/Telemetry-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](neuroroute-sdk/neuroroute/telemetry.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](#)
 
-[Live AI-App Demo](https://neuroroute-mej5.onrender.com) · [SDK Docs](neuroroute-sdk/README.md) · [Benchmark Summary](benchmark/results/summary.json) · [Benchmark PDF](benchmark/results/BENCHMARK_INPUT_OUTPUT_REPORT.pdf)
+[Live AI-App Demo](https://neuroroute-mej5.onrender.com) · [SDK Docs](neuroroute-sdk/README.md) · [Studio](studio/) · [AI-App](ai-app/)
 
 </div>
 
 ---
 
-## Why NeuroRoute?
+## Overview
 
-Sending every prompt straight to a large LLM (`always_large`) is expensive, unguarded, and still hallucinates on private docs. **NeuroRoute** wraps model selection—using either its built-in **&lt;1 ms pure-NumPy Tier 0 classifier** or a plugged-in external router like **LLMRouter**—inside an observable, composable **DAG execution pipeline** with guardrails, caching, BM25 retrieval, AST math tools, confidence-gated escalation, and local SQLite telemetry.
-
-> **Honest Benchmark Takeaway:** On our 50-query evaluation set, `neuroroute` matched `always_large_with_pipeline` at **92.0% accuracy** (`46/50`) at **~2% lower cost** (`$0.013405` vs `$0.013677`). Both outperformed raw `always_large` (**50.0%**) due to the shared pipeline (BM25 retrieval, guardrails, and AST math tools); routing matched pipeline accuracy at lower trivial-query cost without yet proving a routing-only accuracy gain.
+**NeuroRoute** wraps LLM selection—using either its built-in **&lt;1 ms pure-NumPy Tier 0 classifier** or a plugged-in external router like **LLMRouter**—inside an observable, composable **DAG execution pipeline** with guardrails, caching, BM25 retrieval, AST math tools, confidence-gated escalation, and local SQLite telemetry.
 
 ---
 
@@ -47,18 +45,6 @@ flowchart LR
 
 ---
 
-## Benchmark Results (50 Queries, Live Tier 0 v2)
-
-> **Weights Note:** Benchmark results use **Tier 0 v2** (`tier0_v2_weights.json`); set `NEUROROUTE_WEIGHTS_PATH` to `neuroroute-sdk/neuroroute/assets/tier0_v2_weights.json`. The built-in SDK default remains **v1** (`tier0_weights.json`).
-
-| System | Accuracy | Correct | Errors | Total Cost (USD) | p50 Latency | p95 Latency |
-|---|---:|---:|---:|---:|---:|---:|
-| **`neuroroute`** | **92.0%** | 46 / 50 | 0 | `$0.013405` | `1117.6 ms` | `4158.0 ms` |
-| `always_large_with_pipeline` | **92.0%** | 46 / 50 | 0 | `$0.013677` | `1064.9 ms` | `3702.0 ms` |
-| `always_large` (raw LLM) | **50.0%** | 25 / 50 | 0 | `$0.012752` | `1339.3 ms` | `3008.2 ms` |
-
----
-
 ## Repository Layout
 
 | Directory | Purpose | Stack |
@@ -66,7 +52,6 @@ flowchart LR
 | [`neuroroute-sdk/`](neuroroute-sdk/) | In-process SDK, `Tier0Classifier`, `GraphExecutor`, `TraceStore`, `adapt_classifier`, CLI | Python, NumPy, Pydantic, BM25, SQLite |
 | [`studio/`](studio/) | Developer workbench: interactive DAG editor, Live Router, Policy Simulator, Insights | FastAPI + React + Vite + Tailwind |
 | [`ai-app/`](ai-app/) | Multi-modal sample app (RAG, Voice, Image) using `neuroroute-sdk` in `router-only` mode | FastAPI + Vanilla JS + Groq/Gemini |
-| [`benchmark/`](benchmark/) | 50-query eval harness, local corpus, `summary.json`, and PDF report generator | Python, ReportLab, Static HTML |
 
 ---
 
@@ -96,8 +81,8 @@ Open `http://127.0.0.1:4000` and paste your `nr_local_...` token from `~/.neuror
 ```python
 from neuroroute import NeuroRoute
 
-nr = NeuroRoute(corpus_dir="benchmark/data/corpus")
-result = nr.run("What is the refund window in refund_policy_v2.md?")
+nr = NeuroRoute(corpus_dir="ai-app/docs")
+result = nr.run("What are the upload size limits in security_guidelines.md?")
 print(result.path_taken, result.model, result.total_cost_usd)
 print(result.answer)
 ```
@@ -133,8 +118,8 @@ cd studio/backend && pytest tests -v
 
 ---
 
-## Known Limits & Roadmap
+## Notes
 
-- **Default Weights:** SDK defaults to v1 (`tier0_weights.json`) for backward test compatibility; set `NEUROROUTE_WEIGHTS_PATH` for v2 (`tier0_v2_weights.json`).
-- **Verifier Scope:** `ver_c` adjusts response confidence scores today; automatic retry/re-escalation on verifier rejection is planned next.
-- **Policy Simulator:** `/simulate` maps graph edges dynamically from `neuroroute.graph.json` (`A`/`B`/`C` + custom `path_*` labels), while custom cost/latency weights per new node type remain heuristic.
+- **Weights:** Built-in SDK default is `tier0_weights.json` (v1); set `NEUROROUTE_WEIGHTS_PATH=neuroroute-sdk/neuroroute/assets/tier0_v2_weights.json` to use v2.
+- **Verifier:** `ver_c` adjusts response confidence scores; automatic retry/re-escalation on verifier rejection is planned next.
+- **Policy Simulator:** `/simulate` maps graph edges dynamically from `neuroroute.graph.json` (`A`/`B`/`C` + custom `path_*` labels).
