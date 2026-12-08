@@ -10,7 +10,6 @@
 [![SQLite Traces](https://img.shields.io/badge/Telemetry-SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)](neuroroute-sdk/neuroroute/telemetry.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](#)
 
-[Live AI-App Demo](https://neuroroute-mej5.onrender.com) · [SDK Docs](neuroroute-sdk/README.md) · [Studio](studio/) · [AI-App](ai-app/)
 [Live AI-App Demo](https://neuroroute-mej5.onrender.com) · [Live Studio Demo](https://neuroroute-studio.onrender.com/) · [Live Benchmark](https://neuroroute-studio.onrender.com/benchmark-report/) · [SDK Docs](neuroroute-sdk/README.md)
 </div>
 
